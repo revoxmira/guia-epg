@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Guía electrónica de programación EPG de televisión española: qué echan ahora y después en cada canal, con buscador y parrilla por horas.">
+<link rel="canonical" href="https://epg.panchomira.es/">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d7263d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Guía EPG">
+<title>Guía EPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f6; --panel:#ffffff; --panel2:#f5f7fb; --ink:#141a26; --muted:#5b6577;
+  --line:#d9dfe9; --accent:#d7263d; --accent-ink:#ffffff; --amber:#b97a08;
+  --chip:#e6ebf3; --chip-on:#141a26; --chip-on-ink:#fff; --live:#d7263d;
+  --bar:#dfe5ee; --shadow:0 1px 3px rgba(20,26,38,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0c1018; --panel:#151c29; --panel2:#1a2334; --ink:#eef2f9; --muted:#9aa7bd;
+    --line:#263148; --accent:#ff465e; --amber:#f5b53f; --chip:#1e293d;
+    --chip-on:#eef2f9; --chip-on-ink:#101623; --live:#ff465e; --bar:#27334a;
+    --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1060px;margin:0 auto;padding:0 14px 40px}
+
+/* Cabecera de controles */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.toprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;min-height:42px;padding:0 22px;border-radius:9px;
+  font-family:"Barlow Condensed",sans-serif;font-size:20px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+.clock{margin-left:auto;text-align:right;line-height:1.1}
+.clock .hora{font-family:"Barlow Condensed",sans-serif;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.clock .fecha{font-size:13px;color:var(--muted)}
+.clock .fecha::first-letter{text-transform:uppercase}
+.punto{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--live);margin-right:6px;vertical-align:2px;animation:lat 1.6s infinite}
+@keyframes lat{0%,100%{opacity:1}50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.punto{animation:none}}
+
+.tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--panel);min-height:44px;padding:0 16px;border-radius:999px;font-weight:600;font-size:15px}
+.tabs button.on{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+.buscador{margin-top:10px;display:flex;gap:8px}
+.buscador input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 14px;font-size:16px;min-width:0}
+.buscador input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.meta{margin:12px 2px 0;font-size:13.5px;color:var(--muted)}
+.meta a{color:var(--accent);font-weight:600}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.chips button{border:0;background:var(--chip);color:var(--ink);min-height:40px;padding:0 14px;border-radius:999px;font-size:14.5px;font-weight:600}
+.chips button.on{background:var(--chip-on);color:var(--chip-on-ink)}
+
+/* Lista "ahora" */
+.lista{margin-top:12px;display:grid;gap:10px}
+@media(min-width:760px){.lista{grid-template-columns:1fr 1fr}}
+.canal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);
+  text-align:left;width:100%;display:block}
+.canal:active{transform:scale(.995)}
+.cab{display:flex;align-items:center;gap:10px}
+.marca{flex:0 0 auto;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;
+  font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:17px;letter-spacing:.02em;text-align:center;line-height:1;padding:2px}
+.nombre{font-family:"Barlow Condensed",sans-serif;font-size:23px;font-weight:600;letter-spacing:.02em;line-height:1.05}
+.genero{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--amber)}
+.titulo{font-size:18px;font-weight:700;margin-top:10px;line-height:1.25}
+.desc{color:var(--muted);font-size:14.5px;line-height:1.4;margin-top:4px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.horario{font-size:13.5px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.horario b{color:var(--live)}
+.progreso{height:6px;border-radius:3px;background:var(--bar);margin-top:8px;overflow:hidden}
+.progreso i{display:block;height:100%;background:var(--live);border-radius:3px}
+.siguiente{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.5px;color:var(--muted)}
+.siguiente b{color:var(--ink);font-weight:600}
+.siguiente .h{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+
+/* Parrilla */
+.selcanal{display:flex;gap:8px;margin-top:14px;align-items:stretch}
+.selcanal select{flex:1;min-width:0;min-height:50px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+  padding:0 12px;font-size:17px;font-weight:600}
+.selcanal button{flex:0 0 auto;width:50px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:20px}
+.parrilla{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.prog{display:flex;gap:14px;padding:13px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;background:transparent;border-top:0;border-left:0;border-right:0}
+.prog:last-child{border-bottom:0}
+.prog .h{flex:0 0 52px;font-family:"Barlow Condensed",sans-serif;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.prog .h small{display:block;font-family:"Barlow",sans-serif;font-size:12px;font-weight:500;color:var(--muted)}
+.prog .c{flex:1;min-width:0}
+.prog .t{font-size:16.5px;font-weight:600;line-height:1.3}
+.prog .d{color:var(--muted);font-size:14px;line-height:1.45;margin-top:3px;display:none}
+.prog.abierto .d{display:block}
+.prog.pasado{opacity:.45}
+.prog.ahora{background:var(--panel2);box-shadow:inset 4px 0 0 var(--live)}
+.directo{display:inline-block;background:var(--live);color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.06em;
+  padding:2px 8px;border-radius:999px;vertical-align:2px;margin-left:8px}
+.dur{font-size:12.5px;color:var(--muted);font-weight:500;white-space:nowrap}
+
+/* Resultados búsqueda */
+.res{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;width:100%;text-align:left;box-shadow:var(--shadow)}
+.res .donde{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.res .donde b{color:var(--accent)}
+.res .t{font-size:17px;font-weight:700;margin-top:2px;line-height:1.3}
+.res .d{color:var(--muted);font-size:14px;line-height:1.4;margin-top:3px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.vacio{text-align:center;color:var(--muted);padding:44px 20px;font-size:16px;line-height:1.55}
+.vacio b{color:var(--ink)}
+
+/* Bloque inferior */
+.bloque{margin-top:30px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.bloque h2{font-family:"Barlow Condensed",sans-serif;font-size:24px;margin:0 0 6px;letter-spacing:.02em}
+.bloque p{color:var(--muted);font-size:14.5px;line-height:1.55;margin:6px 0}
+.urlfila{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.urlfila code{flex:1;min-width:220px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:11px 12px;font-size:13.5px;word-break:break-all}
+.btn{border:0;background:var(--chip-on);color:var(--chip-on-ink);min-height:46px;padding:0 18px;border-radius:11px;font-weight:700;font-size:15px}
+.btn.sec{background:var(--chip);color:var(--ink)}
+.btn:active{transform:scale(.98)}
+.carga{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.carga input[type=url]{flex:1;min-width:220px;min-height:48px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:0 12px;font-size:15px}
+.estado{font-size:14px;margin-top:10px;min-height:20px}
+.estado.ok{color:#1a8f4a;font-weight:600}
+.estado.err{color:var(--live);font-weight:600}
+label.fichero{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:11px;background:var(--chip);font-weight:700;font-size:15px;cursor:pointer}
+label.fichero input{display:none}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="toprow">
+      <div class="seg" role="tablist" aria-label="Tipo de guía">
+        <button id="segTV" class="on" type="button">TV</button>
+        <button id="segRadio" type="button">RADIO</button>
+      </div>
+      <div class="clock">
+        <div class="hora"><span class="punto" aria-hidden="true"></span><span id="reloj">--:--</span></div>
+        <div class="fecha" id="fechaHoy"></div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Vistas">
+      <button id="tabAhora" class="on" type="button">Ahora mismo</button>
+      <button id="tabParrilla" type="button">Parrilla por canal</button>
+      <button id="tabBuscar" type="button">Buscar programa</button>
+    </nav>
+    <div class="buscador">
+      <input id="q" type="search" autocomplete="off" placeholder="Filtrar canal… (ej.: La 1, À Punt, Teledeporte)">
+    </div>
+    <p class="meta" id="meta">Cargando la guía…</p>
+  </header>
+
+  <main>
+    <section id="vistaAhora">
+      <div class="chips" id="chipsGenero"></div>
+      <div class="lista" id="listaAhora"></div>
+    </section>
+
+    <section id="vistaParrilla" class="oculto">
+      <div class="selcanal">
+        <button id="canalAnt" type="button" aria-label="Canal anterior">‹</button>
+        <select id="selCanal" aria-label="Canal"></select>
+        <button id="canalSig" type="button" aria-label="Canal siguiente">›</button>
+      </div>
+      <div class="chips" id="chipsDia"></div>
+      <div class="parrilla" id="parrilla"></div>
+    </section>
+
+    <section id="vistaBuscar" class="oculto">
+      <div class="lista" id="listaBuscar" style="grid-template-columns:1fr"></div>
+    </section>
+
+    <section class="bloque">
+      <h2>La guía, para tu reproductor</h2>
+      <p>Estas direcciones XMLTV son las que se pegan en el apartado EPG de TiviMate, Kodi o tu Vu+. La guía incluida en esta página es la de <b>TDTChannels</b>, descargada el <span id="fechaGuia">29 de diciembre de 2026</span>.</p>
+      <div class="urlfila">
+        <code>https://www.tdtchannels.com/epg/TV.xml.gz</code>
+        <button class="btn" type="button" data-copiar="https://www.tdtchannels.com/epg/TV.xml.gz">Copiar EPG TV</button>
+      </div>
+      <div class="urlfila">
+        <code>https://www.ondachannels.com/epg/RADIO.xml.gz</code>
+        <button class="btn" type="button" data-copiar="https://www.ondachannels.com/epg/RADIO.xml.gz">Copiar EPG radio</button>
+      </div>
+      <p id="copiado" class="estado" aria-live="polite"></p>
+    </section>
+
+    <section class="bloque">
+      <h2>Cargar otra guía XMLTV</h2>
+      <p>Cuando esta guía caduque, o si tienes otra (de tu lista IPTV, por ejemplo), cárgala aquí: un archivo <b>.xml</b> o <b>.xml.gz</b> de tu iPhone, o su dirección. Sustituye a la guía de la pestaña en la que estés (TV o radio).</p>
+      <div class="carga">
+        <label class="fichero">Elegir archivo<input id="fichero" type="file" accept=".xml,.gz,.xml.gz,text/xml,application/gzip"></label>
+        <input id="urlGuia" type="url" inputmode="url" placeholder="https://…/guia.xml.gz">
+        <button class="btn sec" id="btnUrl" type="button">Cargar URL</button>
+        <button class="btn sec oculto" id="btnRestaurar" type="button">Volver a la guía incluida</button>
+      </div>
+      <p class="estado" id="estadoCarga" aria-live="polite"></p>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+var TZ = "Europe/Madrid";
+var GENEROS = {NEWS:"Noticias",ENTERTAINMENT:"Entretenimiento",SERIES:"Series",DOCUMENTARY:"Documental",
+  SPORTS:"Deportes",KIDS:"Infantil",MUSIC:"Música",FILM:"Cine",CULTURE:"Cultura"};
+var NOMBRES = {
+ "La1":"La 1","La2":"La 2","Cuatro":"Cuatro","Telecinco":"Telecinco","LaSeptima":"La Séptima","FDF":"FDF",
+ "Energy":"Energy","Divinity":"Divinity","Bemad":"Be Mad","DMax":"DMAX","13":"TRECE","ElToroTV":"El Toro TV",
+ "TEN":"TEN","DKISS":"DKISS","24Horas":"24 Horas","Negocios":"Negocios TV","TDP":"Teledeporte","GOL":"Gol",
+ "E3":"Esport3","RMTV":"Real Madrid TV","Boing":"Boing","Clan":"Clan","CanalSurA":"Canal Sur",
+ "AragonTV":"Aragón TV","Canarias":"TV Canaria","CMM":"Castilla-La Mancha Media","La7":"La 7","TV3":"TV3",
+ "324":"3/24","C33":"33","SX3":"SX3","BTV":"betevé","Telemadrid":"Telemadrid","LaOtra":"La Otra",
+ "NaTV":"Navarra TV","APUNT":"À Punt","Extremadura":"Canal Extremadura","TVGAL":"TVG","TVG2":"TVG2",
+ "IB3":"IB3","TPA":"TPA Asturias","7RM":"La 7 Región de Murcia","ETB1":"ETB1","ETB2":"ETB2",
+ "TeleMadridInt":"Telemadrid Internacional","ETBSAT":"ETB Sat","CNNInt":"CNN Internacional","AlJQ":"Al Jazeera",
+ "France24":"France 24","TV5Monde":"TV5 Monde","CGTN":"CGTN","Cubavision":"Cubavisión","TeleSUR":"teleSUR",
+ "Euronews":"euronews","Veo7":"Veo7","Squirrel":"Squirrel","AtlánticoTV":"Atlántico TV","CanalRed":"Canal Red",
+ "La1_CAT":"La 1 Cataluña","La2_CAT":"La 2 Cataluña","La1_CAN":"La 1 Canarias","La2_CAN":"La 2 Canarias",
+ "24H_CAT":"24 Horas Cataluña","24H_CAN":"24 Horas Canarias","7Televalencia":"7 Televalencia",
+ "TeleElx":"TeleElx","Informacion":"Información TV","Levante":"Levante TV","7Rioja":"7 Rioja",
+ "PopularMU":"Popular TV Murcia","Pirineus":"Pirineus TV","OndaCadiz":"Onda Cádiz","Betis":"Betis TV",
+ "SolMusica":"Sol Música","BOM":"BOM Cine","Squirrel2":"Squirrel 2","Horse":"Horse TV",
+ "Nautical_Channel":"Nautical Channel","TVE_INTER":"TVE Internacional","TVE_STAR":"Star TVE",
+ "RNE":"RNE","Alacanti":"Alacantí TV","Imas":"Imás TV","Punt3":"Punt 3","Vinx":"Vinx TV","Medi1":"Medi1 TV",
+ "TeleVigo":"Televigo","ATVHD":"Andalucía TV","MelillaTV":"Melilla TV","Distrito":"Distrito TV",
+ "EsTuTele":"EsTuTele","Top_Barça":"Barça One","HOLA_Play":"¡HOLA! Play","Solidaria":"Solidaria TV",
+ "La8CYL":"La 8 Castilla y León","OndaCero":"Onda Cero TV",
+ "KissFm":"KISS FM","CadenaS":"Cadena SER","COPE":"COPE","Cadena100":"Cadena 100","Marca":"Radio Marca",
+ "esRadio":"esRadio","RockFM":"Rock FM","Los40":"LOS40","CadenaDial":"Cadena Dial",
+ "Los40Classic":"LOS40 Classic","HitFM":"Hit FM","OndaCeroR":"Onda Cero","Radiole":"Radiolé",
+ "Los40Urban":"LOS40 Urban","CanalFiesta":"Canal Fiesta","LocaFM":"Loca FM","RadioMaria":"Radio María",
+ "EuropaFM":"Europa FM","RNE3":"Radio 3","RNE5":"Radio 5","MelodiaFM":"Melodía FM","FlaixFM":"Flaix FM",
+ "RNEClasica":"Radio Clásica","MegaStar":"MegaStar FM","RAC1":"RAC1","CanalSur":"Canal Sur Radio",
+ "Los40Dance":"LOS40 Dance","TeleTaxi":"TeleTaxi","CATRadio":"Catalunya Ràdio","Flaixbac":"Flaixbac",
+ "MDTRadio":"MDT Radio","RAC105":"RAC105","RadioEuskadi":"Radio Euskadi","RadioBetis":"Radio Betis",
+ "RadioNervion":"Radio Nervión","GozaderaRadio":"Gozadera Radio","LocaFMUrban":"Loca FM Urban",
+ "RadioIntereconomia":"Radio Intereconomía","CanalSurFlamenco":"Canal Sur Flamenco",
+ "IbizaGlobalRadio":"Ibiza Global Radio","RadioAndaluciaInformacion":"Radio Andalucía Información",
+ "CATMusica":"Catalunya Música","CATInformacio":"Catalunya Informació","LaJungla":"La Jungla Radio",
+ "iCAT":"iCat","AragonRadio":"Aragón Radio","Radio4RNE":"Ràdio 4","RadioGalega":"Radio Galega",
+ "OndaMadrid":"Onda Madrid","RumberosFM":"Rumberos FM"
+};
+var COLORES = ["#c0392b","#1d6fb8","#7d3c98","#148f5c","#d35400","#2456a6","#b03a6e","#0e7c86","#8a6d00","#4a4e9e","#a83232","#2e7d32"];
+
+var datos = {tv:[], radio:[]};        // guía incluida
+var propia = {tv:null, radio:null};   // guía cargada por el usuario
+var modo = "tv";                      // tv | radio
+var vista = "ahora";                  // ahora | parrilla | buscar
+var generoSel = "";
+var canalSel = 0;
+var diaSel = null;                    // "2026-12-29" en hora de Madrid
+
+function canales(){ return propia[modo] || datos[modo]; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function sinAcentos(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
+
+function nombreBonito(id){
+  var base = String(id).replace(/\.(TV|Radio)$/i,"");
+  if(modo==="radio" && base==="OndaCero") return NOMBRES.OndaCeroR;
+  if(modo==="radio" && base==="RNE") return "Radio Nacional";
+  if(NOMBRES[base]) return NOMBRES[base];
+  return base.replace(/_/g," ").replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g,"$1 $2").trim();
+}
+function iniciales(nombre){
+  var p = nombre.replace(/[^A-Za-zÁÉÍÓÚÑ0-9 ]/g,"").split(/\s+/).filter(Boolean);
+  if(!p.length) return "TV";
+  if(p.length===1) return p[0].slice(0,3).toUpperCase();
+  return (p[0][0]+p[1][0]).toUpperCase();
+}
+function colorDe(nombre){
+  var h=0; for(var i=0;i<nombre.length;i++) h=(h*31+nombre.charCodeAt(i))>>>0;
+  return COLORES[h%COLORES.length];
+}
+var fmtHora = new Intl.DateTimeFormat("es-ES",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:TZ});
+var fmtDia  = new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long",timeZone:TZ});
+var fmtDiaCorto = new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric",month:"short",timeZone:TZ});
+function hora(ts){ return fmtHora.format(new Date(ts*1000)); }
+function claveDia(ts){
+  var p = new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:TZ}).format(new Date(ts*1000));
+  return p; // YYYY-MM-DD
+}
+function diasDisponibles(){
+  var set={}, out=[];
+  canales().forEach(function(c){ c.e.forEach(function(e){ var k=claveDia(e[0]); if(!set[k]){set[k]=1;out.push(k);} }); });
+  return out.sort();
+}
+function etiquetaDia(k){
+  var hoy = claveDia(Date.now()/1000);
+  var man = claveDia(Date.now()/1000 + 86400);
+  var f = fmtDiaCorto.format(new Date(k+"T12:00:00+01:00"));
+  if(k===hoy) return "Hoy · "+f;
+  if(k===man) return "Mañana · "+f;
+  return f;
+}
+function ahoraYSiguiente(c, ahora){
+  var actual=null, sig=null;
+  for(var i=0;i<c.e.length;i++){
+    var e=c.e[i];
+    if(e[0]<=ahora && (e[1]>ahora || e[1]===0)) actual=e;
+    else if(e[0]>ahora){ sig=e; break; }
+  }
+  return {actual:actual, sig:sig};
+}
+function duracion(e){
+  if(!e[1]) return "";
+  var m=Math.round((e[1]-e[0])/60);
+  if(m<60) return m+" min";
+  var h=Math.floor(m/60), r=m%60;
+  return h+" h"+(r?" "+r+" min":"");
+}
+
+function pintarMeta(){
+  var cs=canales(), dias=diasDisponibles();
+  var total=0; cs.forEach(function(c){total+=c.e.length;});
+  var rango = dias.length ? etiquetaDia(dias[0]).replace(/^Hoy · |^Mañana · /,"")+" – "+etiquetaDia(dias[dias.length-1]).replace(/^Hoy · |^Mañana · /,"") : "sin fechas";
+  var origen = propia[modo] ? "tu guía cargada" : 'guía de <a href="https://www.tdtchannels.com/listas/" target="_blank" rel="noopener">TDTChannels</a>';
+  document.getElementById("meta").innerHTML =
+    cs.length+" canales de "+(modo==="tv"?"TV":"radio")+" · "+total.toLocaleString("es-ES")+" programas · "+esc(rango)+" · "+origen;
+  document.getElementById("btnRestaurar").classList.toggle("oculto", !propia[modo]);
+}
+
+function pintarChipsGenero(){
+  var cont=document.getElementById("chipsGenero");
+  if(modo==="radio"){ cont.innerHTML=""; generoSel=""; return; }
+  var presentes={};
+  canales().forEach(function(c){ var r=ahoraYSiguiente(c,Date.now()/1000); if(r.actual&&r.actual[4]) presentes[r.actual[4]]=1; });
+  var html='<button type="button" data-g="" class="'+(generoSel===""?"on":"")+'">Todos</button>';
+  Object.keys(GENEROS).forEach(function(g){
+    if(presentes[g]) html+='<button type="button" data-g="'+g+'" class="'+(generoSel===g?"on":"")+'">'+GENEROS[g]+'</button>';
+  });
+  cont.innerHTML=html;
+  Array.prototype.forEach.call(cont.querySelectorAll("button"),function(b){
+    b.onclick=function(){ generoSel=b.getAttribute("data-g"); pintarAhora(); };
+  });
+}
+
+function pintarAhora(){
+  pintarMeta(); pintarChipsGenero();
+  var ahora=Date.now()/1000;
+  var q=sinAcentos(document.getElementById("q").value.trim());
+  var html="", visibles=0, conActual=0;
+  canales().forEach(function(c,idx){
+    var nombre=nombreBonito(c.n);
+    if(q && sinAcentos(nombre+" "+c.n).indexOf(q)<0) return;
+    var r=ahoraYSiguiente(c,ahora);
+    if(r.actual) conActual++;
+    if(generoSel && (!r.actual || r.actual[4]!==generoSel)) return;
+    visibles++;
+    var e=r.actual;
+    html+='<button type="button" class="canal" data-canal="'+idx+'">';
+    html+='<span class="cab"><span class="marca" style="background:'+colorDe(nombre)+'">'+esc(iniciales(nombre))+'</span>';
+    html+='<span class="nombre">'+esc(nombre)+'</span>';
+    if(e&&e[4]&&GENEROS[e[4]]) html+='<span class="genero">'+GENEROS[e[4]]+'</span>';
+    html+='</span>';
+    if(e){
+      html+='<span class="titulo" style="display:block">'+esc(e[2]||"Sin título")+'</span>';
+      if(e[3]) html+='<span class="desc" style="display:-webkit-box">'+esc(e[3])+'</span>';
+      var quedan = e[1] ? Math.max(0,Math.round((e[1]-ahora)/60)) : null;
+      html+='<span class="horario" style="display:block"><b>● En directo</b> · '+hora(e[0])+(e[1]?" – "+hora(e[1]):"")+
+            (quedan!==null?" · quedan "+quedan+" min":"")+'</span>';
+      if(e[1]&&e[1]>e[0]){
+        var pct=Math.min(100,Math.max(0,(ahora-e[0])/(e[1]-e[0])*100));
+        html+='<span class="progreso" style="display:block"><i style="width:'+pct.toFixed(1)+'%"></i></span>';
+      }
+    } else if(r.sig){
+      html+='<span class="titulo" style="display:block">Sin programa ahora en la guía</span>';
+      html+='<span class="horario" style="display:block">Lo siguiente empieza a las '+hora(r.sig[0])+' ('+esc(fmtDiaCorto.format(new Date(r.sig[0]*1000)))+')</span>';
+    } else {
+      html+='<span class="titulo" style="display:block">Guía terminada para este canal</span>';
+    }
+    if(r.sig){
+      html+='<span class="siguiente" style="display:block">Después · <span class="h">'+hora(r.sig[0])+'</span> <b>'+esc(r.sig[2]||"Sin título")+'</b></span>';
+    }
+    html+='</button>';
+  });
+  var lista=document.getElementById("listaAhora");
+  if(!visibles){
+    lista.innerHTML='<div class="vacio"><b>Nada que mostrar.</b><br>'+
+      (q||generoSel ? "Prueba con otro filtro." :
+       "La guía incluida ya ha caducado. Carga una guía XMLTV nueva abajo del todo y seguirá funcionando.")+'</div>';
+  } else lista.innerHTML=html;
+  Array.prototype.forEach.call(lista.querySelectorAll("[data-canal]"),function(b){
+    b.onclick=function(){ abrirParrilla(parseInt(b.getAttribute("data-canal"),10), claveDia(Date.now()/1000)); };
+  });
+}
+
+function pintarSelCanal(){
+  var sel=document.getElementById("selCanal");
+  sel.innerHTML=canales().map(function(c,i){
+    return '<option value="'+i+'"'+(i===canalSel?" selected":"")+'>'+esc(nombreBonito(c.n))+'</option>';
+  }).join("");
+}
+function pintarChipsDia(){
+  var dias=diasDisponibles();
+  if(!diaSel || dias.indexOf(diaSel)<0) diaSel = dias.indexOf(claveDia(Date.now()/1000))>=0 ? claveDia(Date.now()/1000) : dias[0];
+  var cont=document.getElementById("chipsDia");
+  cont.innerHTML=dias.map(function(k){
+    return '<button type="button" data-dia="'+k+'" class="'+(k===diaSel?"on":"")+'">'+esc(etiquetaDia(k))+'</button>';
+  }).join("");
+  Array.prototype.forEach.call(cont.querySelectorAll("button"),function(b){
+    b.onclick=function(){ diaSel=b.getAttribute("data-dia"); pintarParrilla(); };
+  });
+}
+function pintarParrilla(irAAhora){
+  pintarMeta(); pintarSelCanal(); pintarChipsDia();
+  var c=canales()[canalSel];
+  var cont=document.getElementById("parrilla");
+  if(!c){ cont.innerHTML='<div class="vacio">Sin canales.</div>'; return; }
+  var ahora=Date.now()/1000, html="", n=0;
+  c.e.forEach(function(e){
+    if(claveDia(e[0])!==diaSel) return;
+    n++;
+    var enDirecto = e[0]<=ahora && (e[1]>ahora || e[1]===0);
+    var pasado = e[1] && e[1]<=ahora;
+    html+='<button type="button" class="prog'+(enDirecto?" ahora":"")+(pasado?" pasado":"")+'" aria-expanded="false">';
+    html+='<span class="h">'+hora(e[0])+'<small>'+(e[1]?hora(e[1]):"")+'</small></span>';
+    html+='<span class="c"><span class="t">'+esc(e[2]||"Sin título")+
+          (enDirecto?'<span class="directo">EN DIRECTO</span>':"")+'</span>';
+    var extra=[];
+    if(e[4]&&GENEROS[e[4]]) extra.push(GENEROS[e[4]]);
+    if(duracion(e)) extra.push(duracion(e));
+    if(extra.length) html+=' <span class="dur">· '+esc(extra.join(" · "))+'</span>';
+    if(e[3]) html+='<span class="d" style="display:none">'+esc(e[3])+'</span>';
+    html+='</span></button>';
+  });
+  cont.innerHTML = n ? html : '<div class="vacio">Este canal no tiene programas ese día en la guía.</div>';
+  Array.prototype.forEach.call(cont.querySelectorAll(".prog"),function(b){
+    b.onclick=function(){
+      var d=b.querySelector(".d");
+      var abierto=b.classList.toggle("abierto");
+      if(d) d.style.display=abierto?"block":"none";
+      b.setAttribute("aria-expanded", abierto?"true":"false");
+    };
+  });
+  var enDirectoEl=cont.querySelector(".prog.ahora");
+  if(irAAhora && enDirectoEl && diaSel===claveDia(ahora)){
+    setTimeout(function(){ enDirectoEl.scrollIntoView({block:"center",behavior:"smooth"}); },60);
+  }
+}
+function abrirParrilla(idx, dia){
+  canalSel=idx; if(dia) diaSel=dia;
+  vista="parrilla";
+  document.getElementById("tabAhora").classList.remove("on");
+  document.getElementById("tabParrilla").classList.add("on");
+  document.getElementById("tabBuscar").classList.remove("on");
+  document.getElementById("vistaAhora").classList.add("oculto");
+  document.getElementById("vistaParrilla").classList.remove("oculto");
+  document.getElementById("vistaBuscar").classList.add("oculto");
+  pintarParrilla(true);
+}
+
+function pintarBuscar(){
+  pintarMeta();
+  var q=sinAcentos(document.getElementById("q").value.trim());
+  var cont=document.getElementById("listaBuscar");
+  if(q.length<3){
+    cont.innerHTML='<div class="vacio"><b>Busca en toda la guía.</b><br>Escribe al menos 3 letras: un programa, una película, un partido…<br>Ejemplo: «telediario», «cine», «fútbol».</div>';
+    return;
+  }
+  var ahora=Date.now()/1000, res=[];
+  canales().forEach(function(c,idx){
+    var nombre=nombreBonito(c.n);
+    c.e.forEach(function(e){
+      if(sinAcentos(e[2]+" "+(e[3]||"")).indexOf(q)>=0) res.push({idx:idx,nombre:nombre,e:e});
+    });
+  });
+  res.sort(function(a,b){ return a.e[0]-b.e[0]; });
+  var total=res.length;
+  res=res.slice(0,120);
+  if(!total){ cont.innerHTML='<div class="vacio"><b>Sin resultados para «'+esc(document.getElementById("q").value.trim())+'».</b><br>No aparece en los días que cubre esta guía.</div>'; return; }
+  var html='<p class="meta" style="margin:14px 2px 2px">'+total.toLocaleString("es-ES")+' resultado'+(total===1?"":"s")+(total>120?" · se muestran los 120 primeros":"")+'</p>';
+  res.forEach(function(r){
+    var e=r.e, enDirecto=e[0]<=ahora&&(e[1]>ahora||e[1]===0);
+    html+='<button type="button" class="res" data-canal="'+r.idx+'" data-dia="'+claveDia(e[0])+'">';
+    html+='<span class="donde" style="display:block"><b>'+esc(r.nombre)+'</b> · '+esc(fmtDia.format(new Date(e[0]*1000)))+' · '+hora(e[0])+(e[1]?" – "+hora(e[1]):"")+(enDirecto?' <span class="directo">EN DIRECTO</span>':"")+'</span>';
+    html+='<span class="t" style="display:block">'+esc(e[2]||"Sin título")+'</span>';
+    if(e[3]) html+='<span class="d" style="display:-webkit-box">'+esc(e[3])+'</span>';
+    html+='</button>';
+  });
+  cont.innerHTML=html;
+  Array.prototype.forEach.call(cont.querySelectorAll("[data-canal]"),function(b){
+    b.onclick=function(){ abrirParrilla(parseInt(b.getAttribute("data-canal"),10), b.getAttribute("data-dia")); };
+  });
+}
+
+function pintar(){
+  if(vista==="ahora") pintarAhora();
+  else if(vista==="parrilla") pintarParrilla();
+  else pintarBuscar();
+}
+function cambiarVista(v){
+  vista=v;
+  document.getElementById("tabAhora").classList.toggle("on",v==="ahora");
+  document.getElementById("tabParrilla").classList.toggle("on",v==="parrilla");
+  document.getElementById("tabBuscar").classList.toggle("on",v==="buscar");
+  document.getElementById("vistaAhora").classList.toggle("oculto",v!=="ahora");
+  document.getElementById("vistaParrilla").classList.toggle("oculto",v!=="parrilla");
+  document.getElementById("vistaBuscar").classList.toggle("oculto",v!=="buscar");
+  document.getElementById("q").placeholder =
+    v==="buscar" ? "Buscar programa… (ej.: telediario, cine, fútbol)" :
+    v==="parrilla" ? "Filtrar canal y abrir su parrilla…" :
+    "Filtrar canal… (ej.: La 1, À Punt, Teledeporte)";
+  pintar();
+}
+function cambiarModo(m){
+  modo=m; canalSel=0; diaSel=null; generoSel="";
+  document.getElementById("segTV").classList.toggle("on",m==="tv");
+  document.getElementById("segRadio").classList.toggle("on",m==="radio");
+  pintar();
+}
+
+document.getElementById("segTV").onclick=function(){ cambiarModo("tv"); };
+document.getElementById("segRadio").onclick=function(){ cambiarModo("radio"); };
+document.getElementById("tabAhora").onclick=function(){ cambiarVista("ahora"); };
+document.getElementById("tabParrilla").onclick=function(){ cambiarVista("parrilla"); };
+document.getElementById("tabBuscar").onclick=function(){ cambiarVista("buscar"); };
+document.getElementById("selCanal").onchange=function(){ canalSel=parseInt(this.value,10); pintarParrilla(); };
+document.getElementById("canalAnt").onclick=function(){ canalSel=(canalSel-1+canales().length)%canales().length; pintarParrilla(); };
+document.getElementById("canalSig").onclick=function(){ canalSel=(canalSel+1)%canales().length; pintarParrilla(); };
+
+var temporizador=null;
+document.getElementById("q").addEventListener("input",function(){
+  clearTimeout(temporizador);
+  temporizador=setTimeout(function(){
+    if(vista==="parrilla"){
+      var q=sinAcentos(document.getElementById("q").value.trim());
+      if(q){
+        var cs=canales();
+        for(var i=0;i<cs.length;i++){
+          if(sinAcentos(nombreBonito(cs[i].n)+" "+cs[i].n).indexOf(q)>=0){ canalSel=i; break; }
+        }
+      }
+    }
+    pintar();
+  },180);
+});
+
+/* Copiar direcciones EPG */
+Array.prototype.forEach.call(document.querySelectorAll("[data-copiar]"),function(b){
+  b.onclick=function(){
+    var txt=b.getAttribute("data-copiar"), aviso=document.getElementById("copiado");
+    function ok(){ aviso.textContent="Copiada ✓ Pégala en el apartado EPG de tu reproductor."; aviso.className="estado ok"; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(ok,function(){ aviso.textContent=txt; aviso.className="estado"; });
+    } else { aviso.textContent=txt; aviso.className="estado"; }
+  };
+});
+
+/* Cargar guía XMLTV propia */
+function fechaXMLTV(s){
+  var m=String(s||"").match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*([+-]\d{4})?/);
+  if(!m) return 0;
+  var off=m[7]||"+0000";
+  var iso=m[1]+"-"+m[2]+"-"+m[3]+"T"+m[4]+":"+m[5]+":"+(m[6]||"00")+off.slice(0,3)+":"+off.slice(3);
+  var t=Date.parse(iso);
+  return isNaN(t)?0:Math.floor(t/1000);
+}
+function analizarXMLTV(texto){
+  var limpio=String(texto).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"");
+  var doc=new DOMParser().parseFromString(limpio,"text/xml");
+  if(doc.querySelector("parsererror")) throw new Error("El archivo no es un XMLTV válido.");
+  var nombres={};
+  Array.prototype.forEach.call(doc.querySelectorAll("channel"),function(ch){
+    var dn=ch.querySelector("display-name");
+    nombres[ch.getAttribute("id")] = dn ? dn.textContent.trim() : ch.getAttribute("id");
+  });
+  var porCanal={}, orden=[];
+  Array.prototype.forEach.call(doc.querySelectorAll("programme"),function(p){
+    var id=p.getAttribute("channel");
+    if(!porCanal[id]){ porCanal[id]={n:nombres[id]||id,e:[]}; orden.push(id); }
+    var t=p.querySelector("title"), d=p.querySelector("desc"), g=p.querySelector("category");
+    porCanal[id].e.push([fechaXMLTV(p.getAttribute("start")), fechaXMLTV(p.getAttribute("stop")),
+      t?t.textContent.trim():"", d?d.textContent.trim().slice(0,320):"", g?g.textContent.trim().toUpperCase():""]);
+  });
+  var lista=orden.map(function(id){
+    porCanal[id].e.sort(function(a,b){return a[0]-b[0];});
+    return porCanal[id];
+  }).filter(function(c){ return c.e.length; });
+  if(!lista.length) throw new Error("No se han encontrado programas en esa guía.");
+  return lista;
+}
+function estadoCarga(msg, clase){
+  var el=document.getElementById("estadoCarga");
+  el.textContent=msg; el.className="estado "+(clase||"");
+}
+function aplicarGuiaPropia(lista, origen){
+  propia[modo]=lista; canalSel=0; diaSel=null; generoSel="";
+  var total=0; lista.forEach(function(c){total+=c.e.length;});
+  estadoCarga("Guía cargada ✓ "+lista.length+" canales y "+total.toLocaleString("es-ES")+" programas ("+origen+"), en la pestaña "+(modo==="tv"?"TV":"Radio")+".","ok");
+  cambiarVista("ahora");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function descomprimirSiHaceFalta(buffer, nombre){
+  var bytes=new Uint8Array(buffer);
+  var esGzip = bytes.length>2 && bytes[0]===0x1f && bytes[1]===0x8b;
+  if(!esGzip) return Promise.resolve(new TextDecoder("utf-8").decode(bytes));
+  if(typeof DecompressionStream==="undefined")
+    return Promise.reject(new Error("Este navegador no puede descomprimir .gz; prueba con el .xml sin comprimir."));
+  var flujo=new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Response(flujo).text();
+}
+document.getElementById("fichero").addEventListener("change",function(){
+  var f=this.files && this.files[0];
+  if(!f) return;
+  estadoCarga("Leyendo "+f.name+"…");
+  f.arrayBuffer().then(function(buf){ return descomprimirSiHaceFalta(buf,f.name); })
+    .then(function(txt){ aplicarGuiaPropia(analizarXMLTV(txt), f.name); })
+    .catch(function(err){ estadoCarga("No se ha podido cargar: "+err.message,"err"); });
+  this.value="";
+});
+document.getElementById("btnUrl").onclick=function(){
+  var url=document.getElementById("urlGuia").value.trim();
+  if(!/^https?:\/\//i.test(url)){ estadoCarga("Pega primero una dirección que empiece por https://","err"); return; }
+  estadoCarga("Descargando la guía…");
+  fetch(url).then(function(r){
+    if(!r.ok) throw new Error("el servidor responde "+r.status);
+    return r.arrayBuffer();
+  }).then(function(buf){ return descomprimirSiHaceFalta(buf,url); })
+    .then(function(txt){ aplicarGuiaPropia(analizarXMLTV(txt), "desde URL"); })
+    .catch(function(err){
+      estadoCarga("No se ha podido descargar ("+err.message+"). Muchos servidores bloquean la descarga desde el navegador; descarga el archivo y cárgalo con «Elegir archivo».","err");
+    });
+};
+document.getElementById("btnRestaurar").onclick=function(){
+  propia[modo]=null; canalSel=0; diaSel=null;
+  estadoCarga("De vuelta a la guía incluida de TDTChannels.","ok");
+  pintar();
+};
+
+/* Reloj */
+function pintarReloj(){
+  var ahora=new Date();
+  document.getElementById("reloj").textContent=fmtHora.format(ahora);
+  document.getElementById("fechaHoy").textContent=fmtDia.format(ahora);
+}
+pintarReloj();
+setInterval(function(){
+  pintarReloj();
+  if(vista==="ahora" && !document.getElementById("q").value) pintarAhora();
+},60000);
+
+/* Arranque: guía incluida */
+fetch("assets/epg.json").then(function(r){
+  if(!r.ok) throw new Error(r.status);
+  return r.json();
+}).then(function(j){
+  datos.tv=j.tv||[]; datos.radio=j.radio||[];
+  if(j.as_of){
+    document.getElementById("fechaGuia").textContent =
+      new Intl.DateTimeFormat("es-ES",{day:"numeric",month:"long",year:"numeric",timeZone:TZ}).format(new Date(j.as_of));
+  }
+  pintar();
+}).catch(function(){
+  document.getElementById("meta").textContent="No se ha podido cargar la guía incluida.";
+  document.getElementById("listaAhora").innerHTML=
+    '<div class="vacio"><b>No se ha podido cargar la guía.</b><br>Carga una guía XMLTV abajo del todo y funcionará igual.</div>';
+});
+</script>
+</body>
+</html>
