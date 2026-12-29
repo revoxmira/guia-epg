@@ -15,6 +15,7 @@ jobs:
         run: |
           unzip -o '*.zip'
           rm -f *.zip
+          if [ -f .github/workflows/actualizar-epg.yml ]; then mv .github/workflows/actualizar-epg.yml ./actualizar-epg.yml.txt; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
