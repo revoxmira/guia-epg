@@ -1,0 +1,29 @@
+name: Actualizar guía EPG
+
+on:
+  schedule:
+    # 05:00 UTC = 06:00 en España en invierno, 07:00 en verano
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar guía de TDTChannels y regenerar assets/epg.json
+        run: python3 scripts/actualizar-epg.py
+      - name: Publicar si ha cambiado
+        run: |
+          if git diff --quiet -- assets/epg.json; then
+            echo "Sin cambios"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets/epg.json
+          git commit -m "Actualizar guía EPG $(date +%F)"
+          git push
